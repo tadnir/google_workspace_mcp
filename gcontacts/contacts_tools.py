@@ -1621,7 +1621,12 @@ async def manage_contact_group(
         if not name:
             raise UserInputError("name is required for 'update' action.")
 
-        body = {"contactGroup": {"name": name}}
+        # The People API refuses an update without the group's current etag
+        # ("Fingerprint is missing"), so read it first.
+        current = await asyncio.to_thread(
+            service.contactGroups().get(resourceName=resource_name).execute
+        )
+        body = {"contactGroup": {"name": name, "etag": current.get("etag")}}
 
         result = await asyncio.to_thread(
             service.contactGroups()
